@@ -1,0 +1,39 @@
+name: Audio importer public smoke test
+on:
+  push:
+    paths:
+      - ".github/workflows/importer-smoke.yml"
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify Render health and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if curl --connect-timeout 20 --max-time 100 --fail --silent --show-error https://pianist-youtube-audio.onrender.com/health -o /tmp/health.json; then
+              break
+            fi
+            sleep 15
+          done
+          python3 - <<'PY'
+          import json
+          with open('/tmp/health.json') as f:
+              h=json.load(f)
+          print('Public health:', {k: v for k, v in h.items() if isinstance(v,bool)})
+          assert all(h.get(k) is True for k in ('ok','ffmpeg','ffprobe','yt_dlp'))
+          PY
+      - name: Verify unauthorized requests are rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=$(curl --connect-timeout 20 --max-time 100 --silent --show-error -X POST \
+            https://pianist-youtube-audio.onrender.com/import \
+            -H 'Content-Type: application/json' \
+            --data '{"url":"https://www.youtube.com/watch?v=aqz-KE-bpKQ","format":"mp3"}' \
+            -o /tmp/unauth.json -w '%{http_code}')
+          test "$status" = 401 || { echo "Expected HTTP 401; got $status"; exit 1; }
+          echo 'Unauthenticated requests correctly rejected'
