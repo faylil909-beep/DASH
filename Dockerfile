@@ -7,6 +7,7 @@ WORKDIR /srv/app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py ./
+COPY learn.html ./
 RUN useradd --create-home --uid 10001 importer
 USER importer
 EXPOSE 10000
