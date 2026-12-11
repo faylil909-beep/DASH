@@ -56,7 +56,7 @@
   function resetVideo(){revokeVideo();state.raw=null;state.output=null;ui.video.pause();ui.video.srcObject=null;ui.video.muted=false;ui.video.removeAttribute('src');ui.video.load();ui.video.hidden=true;ui.empty.hidden=false;ui.time.textContent='00:00';notice('');setEnabled()}
   function showVideo(blob){revokeVideo();ui.video.srcObject=null;ui.video.muted=false;state.videoUrl=URL.createObjectURL(blob);ui.video.src=state.videoUrl;ui.video.hidden=false;ui.empty.hidden=true;ui.video.load()}
   function endTracks(){for(const t of state.stream?.getTracks()||[]){try{t.onended=null;t.stop()}catch(_){}}state.stream=null;}
-  function endTimers(){if(state.ticker)clearInterval(state.ticker);if(state.watchdog)clearInterval(state.watchdog);state.ticker=state.watchdog=null}
+  function endTimers(){if(state.ticker)clearInterval(state.ticker);if(state.watchdog)clearInterval(state.watchdog);state.ticker=state.watchdog=null;launcher.textContent='◉ Record Screen'}
   function stop(){if(!['recording','paused'].includes(state.mode))return;state.mode='finalizing';endTimers();status('Saving recording…','wait');setEnabled();try{state.recorder?.stop()}catch(e){endTracks();failure('Could not finalize recording: '+e.message)} }
   function selectMime(audio){if(typeof MediaRecorder==='undefined')return null;const mp4=audio?['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs="avc1.4D401F,mp4a.40.2"','video/mp4']:['video/mp4;codecs="avc1.42E01E"','video/mp4'];const webm=audio?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];for(const type of [...mp4,...webm]){if(MediaRecorder.isTypeSupported(type))return type;}return null}
   async function isMP4(blob){if(!blob||blob.size<12)return false;const x=new Uint8Array(await blob.slice(0,12).arrayBuffer());return String.fromCharCode(...x.slice(4,8))==='ftyp'}
@@ -78,8 +78,8 @@
         setEnabled();}catch(e){state.mode='idle';failure(e.message);setEnabled();}};
       for(const t of video){t.onended=()=>{if(gen===state.generation)stop()}};
       recorder.start(1000);const cap=type.startsWith('video/mp4')?MAX_NATIVE_MS:Math.min(MAX_WEBM_MS,Math.floor((55*1024*1024*8)/(Number(ui.quality.value)+160000)*1000));
-      state.ticker=setInterval(()=>{ui.time.textContent=clock(elapsed());if(elapsed()>=cap){stop();notice('Recording reached the browser’s MP4 export limit and stopped safely.')}},250);
-      status('Recording'+(audio.length?' with computer audio':' (video only)'),'on');setEnabled();
+      state.ticker=setInterval(()=>{ui.time.textContent=clock(elapsed());launcher.textContent='● Recording · '+clock(elapsed());if(elapsed()>=cap){stop();notice('Recording reached the browser’s MP4 export limit and stopped safely.')}},250);
+      status('Recording'+(audio.length?' with computer audio':' (video only)'),'on');setEnabled();setTimeout(()=>{if(state.mode==='recording')close()},550);
     }catch(err){if(stream){for(const track of stream.getTracks()){try{track.stop()}catch(_){}}}state.stream=null;state.mode='idle';if(err?.name!=='NotAllowedError'&&err?.name!=='AbortError')failure(err?.message||'Screen recording was not started.');else status('Screen sharing was cancelled.');setEnabled();}
   }
   function pause(){if(state.mode==='recording'){try{state.recorder.pause();state.pausedAt=performance.now();state.mode='paused';status('Paused','wait')}catch(e){failure(e.message)}}else if(state.mode==='paused'){try{state.recorder.resume();state.pausedTotal+=performance.now()-state.pausedAt;state.pausedAt=0;state.mode='recording';status('Recording resumed','on')}catch(e){failure(e.message)}}setEnabled()}
@@ -93,7 +93,7 @@
   function download(){const f=file();if(!f)return;const href=URL.createObjectURL(f),a=document.createElement('a');a.href=href;a.download=f.name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);status('MP4 download started')}
   async function share(){const f=file();if(!f)return;if(navigator.canShare?.({files:[f]})&&navigator.share){try{await navigator.share({files:[f],title:'Pianist Studio recording'});status('Share action completed')}catch(err){if(err.name!=='AbortError')failure('Sharing did not complete: '+err.message)}}else{download();notice('Direct file sharing is not available here. Download the MP4 and upload it to your platform.')}}
   function open(){root.classList.add('psr-visible');$('psr-x').focus()}
-  function close(){if(['recording','paused','requesting','finalizing','converting'].includes(state.mode)){failure('Finish or stop the recording before closing this panel.');return}root.classList.remove('psr-visible');launcher.focus()}
+  function close(){if(['requesting','finalizing'].includes(state.mode)){failure('Finish the current operation before closing this panel.');return}root.classList.remove('psr-visible');launcher.focus()}
   launcher.addEventListener('click',open);$('psr-x').addEventListener('click',close);root.querySelector('.psr-veil').addEventListener('click',e=>{if(e.target.classList.contains('psr-veil'))close()});
   ui.start.addEventListener('click',begin);ui.pause.addEventListener('click',pause);ui.stop.addEventListener('click',stop);ui.convert.addEventListener('click',convert);ui.download.addEventListener('click',download);ui.share.addEventListener('click',share);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('psr-visible')){e.stopPropagation();e.preventDefault();close()}},true);
