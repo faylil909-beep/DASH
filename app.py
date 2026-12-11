@@ -212,3 +212,13 @@ async def learn_the_song():
         media_type="text/html",
         headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"},
     )
+
+
+@app.get("/learn-integration.js", include_in_schema=False)
+async def pianist_studio_learn_integration():
+    """Script for the existing first-party Pianist Studio shell to embed Learn Mode."""
+    return FileResponse(
+        Path(__file__).with_name("learn-integration.js"),
+        media_type="application/javascript",
+        headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff", "Access-Control-Allow-Origin": "https://pianist-studio-fay.lil-fay-1142.chatgpt.site"},
+    )
