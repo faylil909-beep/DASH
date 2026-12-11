@@ -1,0 +1,102 @@
+/* Pianist Studio — screen + computer-audio recorder.
+   Optional, first-party script. It does not alter the piano or audio-to-MIDI pipeline.
+   Requires a user gesture and getDisplayMedia permission on every recording.
+*/
+(()=>{'use strict';
+  if (window.__pianistScreenRecorder) return;
+  const API='https://pianist-youtube-importer.onrender.com/api/recorder/mp4';
+  const MAX_NATIVE_MS=700*1000, MAX_WEBM_MS=180*1000, MAX_WEBM_BYTES=60*1024*1024;
+  const HTML=`<div class="psr-veil" data-action="backdrop"><section class="psr-shell" role="dialog" aria-modal="true" aria-label="Screen recorder">
+    <header class="psr-head"><div class="psr-mark">◉</div><div><div class="psr-eyebrow">PIANIST STUDIO · CAPTURE</div><h2>Record & share</h2></div><button type="button" id="psr-x" class="psr-icon" aria-label="Close recorder">✕</button></header>
+    <div class="psr-body">
+      <div class="psr-status"><span class="psr-dot" id="psr-dot"></span><span id="psr-state" aria-live="polite">Ready to record your screen and sound</span><strong id="psr-time">00:00</strong></div>
+      <div class="psr-player"><video id="psr-preview" controls playsinline preload="metadata" hidden></video><div id="psr-empty"><div class="psr-hero-icon">▣</div><strong>Your video appears here</strong><span>Choose a tab, window or screen. Enable its audio in the sharing dialog.</span></div></div>
+      <div class="psr-options"><label><span>Video quality</span><select id="psr-quality"><option value="2500000">Standard · 720p-friendly</option><option value="4500000" selected>High · 1080p-friendly</option><option value="6500000">Ultra · higher bitrate</option></select></label><label class="psr-check"><input id="psr-audio" type="checkbox" checked><span><strong>Require computer audio</strong><small>Stop if the browser does not share an audio track</small></span></label></div>
+      <div class="psr-info">For sound, choose <strong>Chrome Tab → Also share tab audio</strong>, or enable <strong>Share system audio</strong> if your browser offers it. Recording only starts after you approve screen sharing. We don't upload anything unless you choose online MP4 conversion.</div>
+      <div id="psr-error" class="psr-error" role="alert" hidden></div><div id="psr-convert-note" class="psr-convert-note" hidden></div>
+      <footer class="psr-actions"><button type="button" id="psr-start" class="psr-primary">● Start recording</button><button type="button" id="psr-pause" disabled>Ⅱ Pause</button><button type="button" id="psr-stop" disabled>■ Stop</button><button type="button" id="psr-convert" hidden>⇄ Convert to MP4</button><button type="button" id="psr-download" disabled>↓ Download MP4</button><button type="button" id="psr-share" disabled>↗ Share</button></footer>
+      <div class="psr-footnote">MP4 export uses H.264/AAC when available. On browsers that only record WebM, conversion is optional, uploads the recording to the connected Render service and deletes the temporary server copy after export. Online conversion supports recordings up to 3 minutes / 60 MB.</div>
+    </div>
+  </section></div>`;
+  const STYLE=`
+    #psr-open{font:600 12px/1.3 Inter,system-ui,sans-serif;color:#1b3028;background:linear-gradient(110deg,#e1f4a4,#bde6d6);border:1px solid #d5e4ad;border-radius:8px;padding:9px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 5px 16px #0002}
+    #psr-open:hover{filter:brightness(1.06)}#psr-open.psr-float{position:fixed;top:10px;right:12px;z-index:999}
+    #psr-root{font:14px/1.4 Inter,system-ui,sans-serif;position:fixed;inset:0;z-index:2147483000;color:#e7f0eb;display:none}#psr-root.psr-visible{display:block}
+    #psr-root *{box-sizing:border-box}#psr-root button,#psr-root select{font:inherit}#psr-root button:focus-visible,#psr-root select:focus-visible,#psr-open:focus-visible{outline:3px solid #d8f1a6;outline-offset:3px}
+    #psr-root .psr-veil{position:absolute;inset:0;background:#050b0bdc;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(9px)}
+    #psr-root .psr-shell{max-width:750px;width:100%;max-height:calc(100vh - 36px);overflow:auto;border:1px solid #526c63;border-radius:19px;background:linear-gradient(155deg,#182d30,#0e191d);box-shadow:0 28px 120px #0009}
+    #psr-root .psr-head{display:flex;align-items:center;gap:12px;padding:17px 22px;border-bottom:1px solid #3c5754}#psr-root .psr-head h2{font:500 29px Georgia,serif;letter-spacing:-.5px;margin:0}#psr-root .psr-mark{display:grid;place-items:center;width:42px;height:42px;color:#182b25;background:#d7f49a;border-radius:11px;font-size:26px}#psr-root .psr-eyebrow{font-size:9px;letter-spacing:2px;color:#adcdbb;font-weight:800}
+    #psr-root .psr-icon{margin-left:auto;border:1px solid #557068;border-radius:8px;padding:8px 12px;background:#253937;color:#dfefe6;cursor:pointer}
+    #psr-root .psr-body{padding:20px 22px}#psr-root .psr-status{display:flex;align-items:center;gap:9px;font-size:12px;color:#cadfd8;margin-bottom:12px}#psr-root .psr-status strong{margin-left:auto;font:700 17px/1 system-ui;font-variant-numeric:tabular-nums}#psr-root .psr-dot{width:9px;height:9px;background:#78918a;border-radius:50%}#psr-root .psr-dot.psr-on{background:#ff7c72;box-shadow:0 0 0 5px #ff554d26;animation:psr-pulse 1.7s infinite}#psr-root .psr-dot.psr-wait{background:#e8bd6f}
+    #psr-root .psr-player{position:relative;background:#070f12;border:1px solid #3b5556;border-radius:12px;min-height:260px;aspect-ratio:16/9;overflow:hidden;display:grid;place-items:center}#psr-root video{width:100%;height:100%;object-fit:contain;max-height:350px;background:#070e10}#psr-root #psr-empty{display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center;color:#9fbeb8;padding:18px}#psr-root #psr-empty strong{color:#e8f2eb;font:600 18px Georgia,serif}#psr-root #psr-empty span{font-size:12px;max-width:350px}#psr-root .psr-hero-icon{font-size:46px;color:#c6e49c}
+    #psr-root .psr-options{display:flex;gap:24px;align-items:center;margin:15px 0;flex-wrap:wrap}#psr-root .psr-options label{display:flex;align-items:center;gap:10px;color:#b8cec7;font-size:12px}#psr-root select{background:#233634;color:#e9f5ec;border:1px solid #54716b;border-radius:8px;padding:7px 8px}#psr-root input{accent-color:#c8eaa4}
+    #psr-root .psr-check span{display:flex;flex-direction:column;gap:2px}#psr-root .psr-check strong{font-size:12px;color:#dfefe8}#psr-root .psr-check small{font-size:10px;color:#9cbab2}
+    #psr-root .psr-info,#psr-root .psr-footnote{color:#a9c4bf;font-size:11px;line-height:1.65}#psr-root .psr-info{padding:10px 12px;background:#2235318a;border-radius:9px;border:1px solid #344e47}
+    #psr-root .psr-error{background:#432b2b;border:1px solid #a96462;border-radius:9px;padding:11px;color:#ffdcd5;margin-top:13px;font-size:12px}#psr-root .psr-convert-note{background:#3a352a;border:1px solid #8e7c54;border-radius:9px;padding:11px;color:#f3dfb6;margin-top:12px;font-size:12px;line-height:1.55}
+    #psr-root .psr-actions{display:flex;gap:8px;flex-wrap:wrap;padding:17px 0}#psr-root .psr-actions button{padding:10px 12px;border:1px solid #516f67;background:#233b39;color:#eaf2ea;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}#psr-root .psr-actions button:disabled{opacity:.38;cursor:not-allowed}#psr-root .psr-actions .psr-primary{background:#d5ed9b;color:#152b24;border-color:#d5ed9b}#psr-root .psr-footnote{border-top:1px solid #2c4744;padding-top:11px}
+    @keyframes psr-pulse{0%,100%{box-shadow:0 0 0 3px #ff554d26}50%{box-shadow:0 0 0 8px #ff554d0d}}@media(prefers-reduced-motion:reduce){#psr-root .psr-dot.psr-on{animation:none}}
+    @media(max-width:600px){#psr-root .psr-veil{padding:0}#psr-root .psr-shell{height:100vh;max-height:100vh;border:0;border-radius:0}#psr-root .psr-body{padding:12px}#psr-root .psr-head{padding:13px}#psr-root .psr-player{min-height:180px}#psr-root .psr-options{gap:8px}#psr-root .psr-options label{width:100%}}
+  `;
+  const style=document.createElement('style');style.textContent=STYLE;document.head.appendChild(style);
+  const launcher=document.createElement('button');launcher.id='psr-open';launcher.type='button';launcher.textContent='◉ Record Screen';launcher.setAttribute('aria-label','Record screen with computer audio');
+  const root=document.createElement('div');root.id='psr-root';root.innerHTML=HTML;document.body.appendChild(root);
+  const $=id=>root.querySelector('#'+id);
+  const ui={start:$('psr-start'),pause:$('psr-pause'),stop:$('psr-stop'),download:$('psr-download'),share:$('psr-share'),convert:$('psr-convert'),video:$('psr-preview'),empty:$('psr-empty'),time:$('psr-time'),state:$('psr-state'),dot:$('psr-dot'),err:$('psr-error'),note:$('psr-convert-note'),quality:$('psr-quality'),audio:$('psr-audio')};
+  const state={stream:null,recorder:null,chunks:[],raw:null,output:null,videoUrl:null,mode:'idle',started:0,pausedAt:0,pausedTotal:0,watchdog:null,ticker:null,generation:0,cleanupPending:false};
+  const clock=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+  const elapsed=()=>state.started?Math.max(0,performance.now()-state.started-state.pausedTotal-(state.pausedAt?performance.now()-state.pausedAt:0)):0;
+  const status=(label,dot='idle')=>{ui.state.textContent=label;ui.dot.className='psr-dot'+(dot==='on'?' psr-on':dot==='wait'?' psr-wait':'')};
+  function failure(message){ui.err.hidden=false;ui.err.textContent=String(message);status('Needs attention');}
+  function clearError(){ui.err.hidden=true;ui.err.textContent='';}
+  function notice(message){ui.note.textContent=message;ui.note.hidden=!message;}
+  function setEnabled(){const active=state.mode==='recording'||state.mode==='paused',busy=state.mode==='converting'||state.mode==='requesting'||state.mode==='finalizing';ui.start.disabled=active||busy;ui.pause.disabled=!active;ui.stop.disabled=!active;ui.pause.textContent=state.mode==='paused'?'▶ Resume':'Ⅱ Pause';ui.download.disabled=busy||!state.output;ui.share.disabled=busy||!state.output;ui.convert.hidden=!(state.raw&&!state.output);ui.convert.disabled=busy||active;ui.quality.disabled=active||busy;ui.audio.disabled=active||busy;}
+  function mountLauncher(){if(launcher.isConnected)return;const buttons=[...document.querySelectorAll('button')];const neighbor=buttons.find(b=>b!==launcher&&/audio\s*to\s*piano|convert\s*&\s*play/i.test(b.textContent||''));if(neighbor?.parentElement){neighbor.insertAdjacentElement('afterend',launcher);launcher.classList.remove('psr-float')}else{document.body.appendChild(launcher);launcher.classList.add('psr-float')}}
+  mountLauncher();const reattach=setInterval(()=>{if(!launcher.isConnected)mountLauncher()},1600);
+  function revokeVideo(){if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null}}
+  function resetVideo(){revokeVideo();state.raw=null;state.output=null;ui.video.pause();ui.video.srcObject=null;ui.video.muted=false;ui.video.removeAttribute('src');ui.video.load();ui.video.hidden=true;ui.empty.hidden=false;ui.time.textContent='00:00';notice('');setEnabled()}
+  function showVideo(blob){revokeVideo();ui.video.srcObject=null;ui.video.muted=false;state.videoUrl=URL.createObjectURL(blob);ui.video.src=state.videoUrl;ui.video.hidden=false;ui.empty.hidden=true;ui.video.load()}
+  function endTracks(){for(const t of state.stream?.getTracks()||[]){try{t.onended=null;t.stop()}catch(_){}}state.stream=null;}
+  function endTimers(){if(state.ticker)clearInterval(state.ticker);if(state.watchdog)clearInterval(state.watchdog);state.ticker=state.watchdog=null}
+  function stop(){if(!['recording','paused'].includes(state.mode))return;state.mode='finalizing';endTimers();status('Saving recording…','wait');setEnabled();try{state.recorder?.stop()}catch(e){endTracks();failure('Could not finalize recording: '+e.message)} }
+  function selectMime(audio){if(typeof MediaRecorder==='undefined')return null;const mp4=audio?['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs="avc1.4D401F,mp4a.40.2"','video/mp4']:['video/mp4;codecs="avc1.42E01E"','video/mp4'];const webm=audio?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];for(const type of [...mp4,...webm]){if(MediaRecorder.isTypeSupported(type))return type;}return null}
+  async function isMP4(blob){if(!blob||blob.size<12)return false;const x=new Uint8Array(await blob.slice(0,12).arrayBuffer());return String.fromCharCode(...x.slice(4,8))==='ftyp'}
+  async function begin(){if(state.mode==='recording'||state.mode==='paused'||state.mode==='converting'||state.mode==='requesting'||state.mode==='finalizing')return;clearError();resetVideo();state.generation++;const gen=state.generation;state.mode='requesting';status('Choose what to share and include audio','wait');setEnabled();
+    if(!window.isSecureContext||!navigator.mediaDevices?.getDisplayMedia){state.mode='idle';failure('Screen recording requires a supported desktop browser on HTTPS. Try current Chrome, Edge or Safari.');setEnabled();return}
+    let stream=null;
+    try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true,systemAudio:'include',windowAudio:'system',surfaceSwitching:'include'});
+      if(gen!==state.generation){stream.getTracks().forEach(t=>t.stop());return}
+      const video=stream.getVideoTracks();if(!video.length)throw Error('No screen video track was shared.');
+      const audio=stream.getAudioTracks();if(ui.audio.checked&&!audio.length)throw Error('Your browser shared video but no computer audio. Try Chrome/Edge, choose a Chrome Tab and tick “Also share tab audio”, or enable system audio if offered.');
+      const type=selectMime(audio.length>0);if(!type)throw Error('This browser cannot encode the selected screen recording. Try the latest Chrome, Edge or Safari.');
+      state.stream=stream;state.chunks=[];state.started=performance.now();state.pausedAt=0;state.pausedTotal=0;state.mode='recording';
+      const options={mimeType:type,videoBitsPerSecond:Number(ui.quality.value)||4500000,audioBitsPerSecond:160000};
+      const recorder=new MediaRecorder(stream,options);state.recorder=recorder;try{ui.video.srcObject=stream;ui.video.muted=true;ui.video.hidden=false;ui.empty.hidden=true;void ui.video.play().catch(()=>{})}catch(_){ui.video.hidden=true;ui.empty.hidden=false}
+      recorder.ondataavailable=e=>{if(gen===state.generation&&e.data?.size){state.chunks.push(e.data);if(!type.startsWith('video/mp4')&&state.chunks.reduce((sum,b)=>sum+b.size,0)>=MAX_WEBM_BYTES)stop()}};
+      recorder.onerror=e=>{failure('Recording failed. '+(e.error?.message||'Please retry.'));stop()};
+      recorder.onstop=async()=>{endTracks();endTimers();if(gen!==state.generation)return;try{const blob=new Blob(state.chunks,{type:recorder.mimeType||type});state.chunks=[];if(!blob.size)throw Error('No video data was captured.');state.raw=blob;showVideo(blob);if(await isMP4(blob)){state.output=new Blob([blob],{type:'video/mp4'});state.mode='ready';status('MP4 ready to download or share');notice('Ready: MP4 video captured with'+(audio.length?' computer audio.':'out audio.'));}
+        else{state.output=null;state.mode='ready';status('Recording ready — convert to MP4','wait');notice('Your browser recorded WebM. Click “Convert to MP4” to upload this clip to the connected converter. Limit: 3 minutes / 60 MB. The server deletes its temporary copy after export.');}
+        setEnabled();}catch(e){state.mode='idle';failure(e.message);setEnabled();}};
+      for(const t of video){t.onended=()=>{if(gen===state.generation)stop()}};
+      recorder.start(1000);const cap=type.startsWith('video/mp4')?MAX_NATIVE_MS:Math.min(MAX_WEBM_MS,Math.floor((55*1024*1024*8)/(Number(ui.quality.value)+160000)*1000));
+      state.ticker=setInterval(()=>{ui.time.textContent=clock(elapsed());if(elapsed()>=cap){stop();notice('Recording reached the browser’s MP4 export limit and stopped safely.')}},250);
+      status('Recording'+(audio.length?' with computer audio':' (video only)'),'on');setEnabled();
+    }catch(err){if(stream){for(const track of stream.getTracks()){try{track.stop()}catch(_){}}}state.stream=null;state.mode='idle';if(err?.name!=='NotAllowedError'&&err?.name!=='AbortError')failure(err?.message||'Screen recording was not started.');else status('Screen sharing was cancelled.');setEnabled();}
+  }
+  function pause(){if(state.mode==='recording'){try{state.recorder.pause();state.pausedAt=performance.now();state.mode='paused';status('Paused','wait')}catch(e){failure(e.message)}}else if(state.mode==='paused'){try{state.recorder.resume();state.pausedTotal+=performance.now()-state.pausedAt;state.pausedAt=0;state.mode='recording';status('Recording resumed','on')}catch(e){failure(e.message)}}setEnabled()}
+  async function convert(){if(state.mode==='converting'||!state.raw||state.output)return;clearError();const blob=state.raw;if(blob.size>MAX_WEBM_BYTES){failure('This recording is too large for online MP4 conversion (maximum 60 MB). Keep the clip under 3 minutes and choose Standard quality.');return}
+    if(!window.confirm('Convert this recording to MP4? The WebM video and its audio will be uploaded securely to the linked Render service, converted, returned to your browser, and its temporary server copy deleted. Continue?'))return;
+    state.mode='converting';status('Uploading & converting to MP4…','wait');notice('Online conversion in progress. The recording stays available in the preview. Do not close this tab.');setEnabled();
+    try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'video/webm'},body:blob,mode:'cors',cache:'no-store',credentials:'omit'});if(!response.ok){let detail='MP4 conversion failed ('+response.status+').';try{const x=await response.json();detail=x.detail||detail}catch(_){}throw Error(detail)}const result=await response.blob();if(result.type!=='video/mp4'||!await isMP4(result))throw Error('The server did not return a valid MP4.');state.output=result;state.mode='ready';showVideo(result);status('MP4 ready to download or share');notice('MP4 converted successfully. Download it or share it directly if your browser supports file sharing.');setEnabled()}
+    catch(e){state.mode='ready';failure(e.message||'Conversion unavailable.');notice('MP4 export needs a working network connection. Your original recording remains in the preview.');setEnabled()}
+  }
+  function file(){return state.output?new File([state.output],'Pianist-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.mp4',{type:'video/mp4'}):null}
+  function download(){const f=file();if(!f)return;const href=URL.createObjectURL(f),a=document.createElement('a');a.href=href;a.download=f.name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);status('MP4 download started')}
+  async function share(){const f=file();if(!f)return;if(navigator.canShare?.({files:[f]})&&navigator.share){try{await navigator.share({files:[f],title:'Pianist Studio recording'});status('Share action completed')}catch(err){if(err.name!=='AbortError')failure('Sharing did not complete: '+err.message)}}else{download();notice('Direct file sharing is not available here. Download the MP4 and upload it to your platform.')}}
+  function open(){root.classList.add('psr-visible');$('psr-x').focus()}
+  function close(){if(['recording','paused','requesting','finalizing','converting'].includes(state.mode)){failure('Finish or stop the recording before closing this panel.');return}root.classList.remove('psr-visible');launcher.focus()}
+  launcher.addEventListener('click',open);$('psr-x').addEventListener('click',close);root.querySelector('.psr-veil').addEventListener('click',e=>{if(e.target.classList.contains('psr-veil'))close()});
+  ui.start.addEventListener('click',begin);ui.pause.addEventListener('click',pause);ui.stop.addEventListener('click',stop);ui.convert.addEventListener('click',convert);ui.download.addEventListener('click',download);ui.share.addEventListener('click',share);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('psr-visible')){e.stopPropagation();e.preventDefault();close()}},true);
+  addEventListener('pagehide',()=>{state.generation++;endTimers();try{if(state.recorder?.state!=='inactive')state.recorder.stop()}catch(_){}endTracks();revokeVideo();clearInterval(reattach)});
+  setEnabled();window.__pianistScreenRecorder={open,close,begin,stop,pause,download,share,state:()=>state.mode};
+})();
