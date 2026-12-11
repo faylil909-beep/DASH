@@ -8,6 +8,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py ./
 COPY learn.html ./
+COPY learn-integration.js ./
 RUN useradd --create-home --uid 10001 importer
 USER importer
 EXPOSE 10000
