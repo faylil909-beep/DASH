@@ -200,3 +200,19 @@ async def unexpected_error(_request: Request, error: Exception):
     if isinstance(error, HTTPException):
         return JSONResponse({"detail": error.detail}, status_code=error.status_code)
     return JSONResponse({"detail": "Audio import failed."}, status_code=502)
+
+
+# Optional, user-consented screen recorder and MP4 exporter.
+from fastapi.responses import FileResponse
+from recorder_backend import install_recorder
+
+@app.get("/recorder.js", include_in_schema=False)
+async def screen_recorder_script():
+    return FileResponse(
+        Path(__file__).with_name("recorder.js"),
+        media_type="application/javascript",
+        headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff",
+                 "Access-Control-Allow-Origin": "https://pianist-studio-fay.lil-fay-1142.chatgpt.site"},
+    )
+
+install_recorder(app, _busy)
