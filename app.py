@@ -200,3 +200,15 @@ async def unexpected_error(_request: Request, error: Exception):
     if isinstance(error, HTTPException):
         return JSONResponse({"detail": error.detail}, status_code=error.status_code)
     return JSONResponse({"detail": "Audio import failed."}, status_code=502)
+
+from fastapi.responses import FileResponse
+
+
+@app.get("/learn", include_in_schema=False)
+async def learn_the_song():
+    """Standalone unprivileged MIDI practice room, separate from authenticated imports."""
+    return FileResponse(
+        Path(__file__).with_name("learn.html"),
+        media_type="text/html",
+        headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"},
+    )
