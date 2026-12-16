@@ -1,0 +1,8 @@
+{
+  "name": "slipper-strike-auraforge-online",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Private-room multiplayer with WebSocket and HTTP fallback",
+  "scripts": {"start": "node server.js", "test": "node test-server.js", "test:http": "node test-http.js"},
+  "engines": {"node": ">=22"}
+}
