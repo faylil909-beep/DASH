@@ -1,8 +1,8 @@
 {
-  "name": "slipper-strike-auraforge-online",
-  "version": "5.0.0",
+  "name": "slipper-strike-auraforge",
+  "version": "6.0.0",
   "private": true,
-  "description": "Private-room multiplayer with WebSocket and HTTP fallback",
-  "scripts": {"start": "node server.js", "test": "node test-server.js", "test:http": "node test-http.js"},
+  "description": "Solo arena combat with 49 maps and 19 elemental slippers",
+  "scripts": {"start": "node server.js", "test": "node --check server.js"},
   "engines": {"node": ">=22"}
 }
