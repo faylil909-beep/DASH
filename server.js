@@ -5,7 +5,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'));
 const packed = zlib.gzipSync(html);
-const health = JSON.stringify({ok:true,mode:'solo',maps:49});
+const health = JSON.stringify({ok:true,mode:'solo',version:'7.0',maps:49,raid:true});
 const server = http.createServer((req,res)=>{
   const route = req.url.split('?')[0];
   const read = req.method==='GET' || req.method==='HEAD';

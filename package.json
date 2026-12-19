@@ -1,8 +1,8 @@
 {
   "name": "slipper-strike-auraforge",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "private": true,
-  "description": "Solo arena combat with 49 maps and 19 elemental slippers",
+  "description": "Solo combat, 49 city maps, indoor raids and 19 elemental slippers",
   "scripts": {"start": "node server.js", "test": "node --check server.js"},
   "engines": {"node": ">=22"}
 }
