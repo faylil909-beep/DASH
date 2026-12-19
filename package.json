@@ -1,8 +1,8 @@
 {
   "name": "slipper-strike-auraforge",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "private": true,
-  "description": "Solo combat, 49 city maps, tactical bot squads, indoor raids and 19 elemental slippers",
+  "description": "Team Deathmatch with squad orders, solo combat, 49 city maps, tactical bot squads, indoor raids and 19 elemental slippers",
   "scripts": {"start": "node server.js", "test": "node --check server.js"},
   "engines": {"node": ">=22"}
 }
