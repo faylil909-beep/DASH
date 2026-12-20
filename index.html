@@ -1183,7 +1183,95 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
---><style>#crewPanel{position:fixed;z-index:1000;inset:8% max(4%,calc((100% - 780px)/2));overflow:auto;background:#101c2b;border:1px solid #53758a;border-radius:16px;padding:24px;color:#eef4f7;box-shadow:0 0 0 100vmax #0009}#crewPanel[hidden]{display:none}.crewRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px;border-bottom:1px solid #41566a}.crewRow strong{flex:1;min-width:110px}.crewRow select,#crewPanel button{background:#24384b;color:#fff;border:1px solid #54728a;border-radius:6px;padding:9px}#crewPanel button{margin-top:16px;background:#177d83}#crewSetup{max-height:220px;overflow:auto}</style></head><body><div id="viewport"></div><div id="hud"><div id="friendlyMarkers"></div>
+--><style>
+#crewPanel:not([hidden]){
+ position:fixed;inset:0;z-index:1000;margin:auto;width:min(94vw,660px);height:max-content;
+ max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;overflow:hidden;
+ color:var(--white);background:linear-gradient(125deg,#172d47,#0b1526 86%);
+ border:1px solid #435b79;border-radius:12px;box-shadow:0 0 0 100vmax #050e1eb0,0 18px 60px #0008;
+ --pad:clamp(15px,3vw,26px);--cols:1fr 1fr 1.25fr
+}
+#crewPanel header{padding:18px var(--pad) 15px;background:linear-gradient(110deg,#1054855c,#0b152611);border-top:3px solid var(--blue)}
+#crewPanel small,.crewHead,#kitCount{font:700 11px/1.3 var(--forge-font-sans);letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+#crewPanel h2{font:700 clamp(30px,5vw,40px)/1 var(--title);transform:skew(-7deg);margin:5px 2px 7px}
+#crewPanel p,#crewPanel footer span{color:#c1d2e6;font:400 13px/1.4 var(--forge-font-sans);margin:0}
+.crewRow,.crewHead{display:grid;align-items:center;grid-template-columns:var(--cols);gap:12px}
+.crewHead{padding:9px var(--pad);background:#081427a8;color:#afc4dd;letter-spacing:.13em}
+#crewList,#crewSetup{overflow:auto;overscroll-behavior:contain;scrollbar-color:#487098 #09162b;scrollbar-width:thin;touch-action:pan-y}
+#crewList{padding-inline:var(--pad)}
+.crewRow{padding:9px 0;border-bottom:1px solid #aecbff23}
+.crewRow:last-child{border:0}
+.crewRow strong{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font:700 19px/1 var(--title);text-transform:uppercase;letter-spacing:.03em}
+#crewPanel .crewRow small{font-size:10px;letter-spacing:.025em}
+.crewRow select{min-width:0;width:100%;background:#09192b;color:#eef6ff;border:1px solid #425f80;border-radius:5px;font:600 13px var(--forge-font-sans);padding:9px 7px;cursor:pointer}
+.crewRow select:hover,.crewRow select:focus-visible,#crewPanel button:focus-visible,#kitOptions summary:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+#crewPanel footer{padding:14px var(--pad);display:flex;align-items:center;justify-content:space-between;gap:14px;background:#091629;border-top:1px solid #ffffff20}
+#crewPanel button{border-radius:6px;background:var(--hot);color:#121d2e;padding:12px 26px;font:700 19px/1.1 var(--title);letter-spacing:.035em;white-space:nowrap}
+#crewPanel button:hover{background:#ffdb79}
+#kitOptions{margin:0 0 17px;border-radius:6px;background:#09162794;border:1px solid #354c65}
+#kitOptions summary{cursor:pointer;color:#fff;font:700 17px var(--title);letter-spacing:.035em;text-transform:uppercase;padding:10px 14px}
+#kitOptions summary::marker{color:var(--blue)}
+#kitCount{float:right;line-height:21px;letter-spacing:.045em}
+#crewSetup{padding:0 14px;max-height:200px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));column-gap:24px}
+#crewSetup .crewRow{grid-template-columns:1fr 1.8fr;gap:6px;border-top:1px solid #aecbff23;border-bottom:0}
+#crewSetup strong{font-size:17px}
+.briefOrders{justify-content:space-between;margin-bottom:12px}
+#orders #crewCommand{color:var(--blue)}
+#orders #crewCommand.custom{color:var(--hot);background:#ffc54c20}
+@media(max-width:560px){
+ #crewPanel:not([hidden]){--cols:.78fr 1fr 1.2fr;--pad:11px}
+ .crewRow,.crewHead{gap:5px}
+ #crewPanel .crewRow strong{display:grid;gap:4px;font-size:17px}
+ #crewPanel .crewRow small{font-size:9px}
+ .crewRow select{font-size:12px;padding:11px 2px}
+ #crewPanel footer{flex-wrap:wrap;gap:9px}
+ #crewPanel button{width:100%}
+ #crewPanel footer span,#crewPanel p{font-size:12px}
+ .crewHead{font-size:9px}
+ .briefOrders{gap:3px}.briefOrders>div{gap:3px}
+}
+@media(max-width:365px){
+ .briefOrders>div{font-size:10px;flex-direction:column}
+ #crewPanel:not([hidden]){--cols:1fr 1.15fr}
+ #crewPanel .crewRow strong{display:flex;grid-column:1/-1;gap:9px}
+ .crewHead span:first-child{display:none}
+}
+@media(max-height:460px){
+ #crewPanel header{padding-block:8px}
+ #crewPanel header small{display:none}
+ #crewPanel h2{font-size:26px;margin:0 0 4px}
+ #crewPanel p,#crewPanel footer span{font-size:11px}
+ #crewPanel footer{padding-block:8px}
+ #crewPanel button{padding:9px 18px;font-size:16px}
+ #crewPanel .crewRow,.crewHead{padding-block:5px}
+ #kitOptions{margin-bottom:8px}#kitOptions summary{padding-block:6px}
+}
+@media(max-width:480px) and (min-height:480px){
+ .teams #hud #radar{top:103px;width:74px;height:74px;left:10px}
+ .teams #hud #sector{top:180px;min-width:74px;left:10px}
+ .teams #hud #mapHud{max-width:calc(50vw - 90px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ .teams #hud .top .stats{padding:4px 10px}
+ .teams #hud .top .stats .sub{display:none}
+ .teams #hud #feed{top:136px}
+}
+@media(min-width:651px) and (max-height:550px){
+ #teamScore{top:7px}
+ #squadRoom{padding:6px 14px}
+ .battleHeader{padding:10px 21px}
+ .battleHeader h1{font-size:32px;margin-top:4px}
+ .teamBody{padding-block:12px}
+ #kitOptions{margin-bottom:10px}
+ #kitOptions summary{padding-block:7px}
+ .briefOrders{margin-block:9px}
+}
+@media(max-height:410px) and (min-width:651px){
+ .battleHeader{padding-block:7px}.battleHeader h1{font-size:28px}
+ .teamBody{padding-block:8px}.briefOrders{margin-block:6px}
+ .unitCard{padding-block:6px}
+ #kitOptions{margin-bottom:6px}
+ #kitOptions summary{padding-block:5px}
+}
+</style></head><body><div id="viewport"></div><div id="hud"><div id="friendlyMarkers"></div>
 <div id="teamScore" hidden>
  <div class="tsBlue"><span>Blue</span><b id="blueKills">0</b></div><span id="toWin">First to 20</span><div class="tsRed"><b id="redKills">0</b><span>Red</span></div>
 </div>
@@ -1191,7 +1279,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div><b id="orderTitle">Squad</b><span id="liveCrew"></span></div>
  <button data-order="0"><kbd>F</kbd> Follow me</button>
  <button data-order="1"><kbd>G</kbd> Defend</button>
- <button data-order="2"><kbd>H</kbd> Flank</button><button id="crewCommand"><kbd>B</kbd> Individual orders</button>
+ <button data-order="2"><kbd>H</kbd> Flank</button><button id="crewCommand" aria-label="Squad Commander" aria-controls="crewPanel"><kbd>B</kbd> Squad</button>
 </div>
 <div id="downTime" hidden><span id="downBy"></span><strong>Respawning in <b id="spawnClock"></b></strong></div>
 <div id="roster" hidden>
@@ -1222,7 +1310,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div class="optionsRow"><div><span>First to</span><div class="optionBar" id="limitSet" role="group" aria-label="Team knockout limit"><button data-limit="10">10</button><button data-limit="20">20</button><button data-limit="30">30</button><button data-limit="50">50</button></div></div>
     <div><span>Bot difficulty</span><div class="optionBar" id="teamDifficulty" role="group" aria-label="Team bot difficulty"><button data-td="0">Rookie</button><button data-td="1">Tactical</button><button data-td="2">Elite</button></div></div>
    </div>
-   <div class="briefOrders"><div><kbd>F</kbd> Follow me</div><div><kbd>G</kbd> Defend here</div><div><kbd>H</kbd> Flank</div></div>
+   <div class="briefOrders"><div><kbd>F</kbd> Follow me</div><div><kbd>G</kbd> Defend here</div><div><kbd>H</kbd> Flank</div><div><kbd>B</kbd> Squad</div></div>
+   <details id="kitOptions"><summary>Starting loadouts <span id="kitCount"></span></summary><div id="crewSetup"></div></details>
    <footer><div><strong id="matchSize"></strong><span>3s respawn &nbsp; · &nbsp; Friendly fire off</span></div><button id="deployTeams" class="fight">Start match <span>→</span></button></footer>
   </div>
  </section>
@@ -2593,8 +2682,13 @@ function pause(){if(state!=='play')return;$('pausedOn').textContent=atlas[active
 function resume(){if(state!=='pause')return;state='play';setScreen('none');audioStart();lock()}
 function menu(){cleanup();renderer.shadowMap.needsUpdate=true;choose(chosen,true);state='menu';mouse=false;keys={};unlock();setScreen('start')}
 function finish(win){if(state!=='play')return;state='end';mouse=false;keys={};unlock();$('endLabel').textContent=win?(raid?'5 SITES SECURED':'10 WAVES SURVIVED'):'MATCH COMPLETE';$('endTitle').textContent=win?'ARENA LEGEND!':'BLASTED!';let key=(raid?'raidBest':'best')+chosen,best=Math.max(score,readLocal(key,0));if(!practice)writeLocal(key,best);$('endStats').textContent=`Score: ${score.toLocaleString()} · ${kills} knockouts · ${raid?'Site':'Wave'} ${wave} · Best: ${best.toLocaleString()}`;setScreen('end')}
-$('quality').onchange=()=>{let q=$('quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?1.5:q==='low'?.72:1.05));renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.needsUpdate=true;renderer.setSize(innerWidth,innerHeight)};$('play').onclick=()=>begin(false);$('training').onclick=()=>begin(true);$('resume').onclick=resume;$('restart').onclick=()=>begin(practice,raid,match&&{friends:match.friends,foes:match.foes,limit:match.limit});$('again').onclick=()=>begin(practice,raid,match&&{friends:match.friends,foes:match.foes,limit:match.limit});$('back').onclick=menu;$('endBack').onclick=menu;
-addEventListener('keydown',e=>{if(state==='squadRoom'){if(e.code==='Escape')leaveTeamSetup();return}if(e.code==='Escape'&&state==='maps'){backMaps();return}if(state==='manual'&&e.code==='Escape'){$('closeHelp').click();return}if(['INPUT','SELECT'].includes(e.target?.tagName)&&e.code!=='Escape')return;if(state==='menu'){if(e.code==='ArrowLeft')shiftMap(-1);if(e.code==='ArrowRight')shiftMap(1);if(e.code==='KeyM')showMaps();if(e.code==='KeyE')openArsenal();return}if(state==='maps'||state==='manual')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Escape'){if(state==='arsenal')closeArsenal();else if(state==='play')pause();else if(state==='pause')resume();return}if(state!=='play')return;if(match&&['KeyF','KeyG','KeyH'].includes(e.code)){setOrder(['KeyF','KeyG','KeyH'].indexOf(e.code));return}if(e.code==='KeyM'){toggleMap();return}if(e.code==='KeyE'){openArsenal();return}if(e.code==='Space')jump();if(e.code==='KeyQ')dash();if(e.code==='KeyR')startReload();if(/^Digit[1-9]$/.test(e.code))switchWeapon(+e.code.slice(-1)-1)});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{keys={};mouse=false;if(state==='play'&&!isTouch)pause()});let wasLocked=false;document.addEventListener('pointerlockchange',()=>{let locked=document.pointerLockElement===renderer.domElement;if(!locked&&wasLocked&&state==='play')pause();wasLocked=locked});document.addEventListener('mousemove',e=>{if(state!=='play'||(document.pointerLockElement!==renderer.domElement&&!(e.buttons&2)))return;if(Math.abs(e.movementX)>Math.max(240,innerWidth*.46)||Math.abs(e.movementY)>Math.max(200,innerHeight*.46))return;let s=Number($('sens').value)*.00044;yaw-=e.movementX*s;pitch=clamp(pitch-e.movementY*s,-1.42,1.42)});renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(!document.pointerLockElement&&!isTouch)lock();if(e.button===0){mouse=true;shoot()}});addEventListener('mouseup',()=>mouse=false);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('wheel',e=>{if(state==='play')switchWeapon((weapon+(e.deltaY>0?1:types.length-1))%types.length)},{passive:true});
+$('quality').onchange=()=>{let q=$('quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?1.5:q==='low'?.72:1.05));renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.needsUpdate=true;renderer.setSize(innerWidth,innerHeight)};$('play').onclick=()=>begin(false);$('training').onclick=()=>begin(true);$('resume').onclick=resume;function repeatMatch(){
+ const cfg=match&&{friends:match.friends,foes:match.foes,limit:match.limit,kits:match.blue.map(bot=>bot.fixedKit??-1)};
+ begin(practice,raid,cfg)
+}
+$('restart').onclick=$('again').onclick=repeatMatch;
+$('back').onclick=menu;$('endBack').onclick=menu;
+addEventListener('keydown',e=>{if(state==='crew')return;if(state==='squadRoom'){if(e.code==='Escape')leaveTeamSetup();return}if(e.code==='Escape'&&state==='maps'){backMaps();return}if(state==='manual'&&e.code==='Escape'){$('closeHelp').click();return}if(['INPUT','SELECT'].includes(e.target?.tagName)&&e.code!=='Escape')return;if(state==='menu'){if(e.code==='ArrowLeft')shiftMap(-1);if(e.code==='ArrowRight')shiftMap(1);if(e.code==='KeyM')showMaps();if(e.code==='KeyE')openArsenal();return}if(state==='maps'||state==='manual')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Escape'){if(state==='arsenal')closeArsenal();else if(state==='play')pause();else if(state==='pause')resume();return}if(state!=='play')return;if(match&&['KeyF','KeyG','KeyH'].includes(e.code)){setOrder(['KeyF','KeyG','KeyH'].indexOf(e.code));return}if(e.code==='KeyM'){toggleMap();return}if(e.code==='KeyE'){openArsenal();return}if(e.code==='Space')jump();if(e.code==='KeyQ')dash();if(e.code==='KeyR')startReload();if(/^Digit[1-9]$/.test(e.code))switchWeapon(+e.code.slice(-1)-1)});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{keys={};mouse=false;if(state==='play'&&!isTouch)pause()});let wasLocked=false;document.addEventListener('pointerlockchange',()=>{let locked=document.pointerLockElement===renderer.domElement;if(!locked&&wasLocked&&state==='play')pause();wasLocked=locked});document.addEventListener('mousemove',e=>{if(state!=='play'||(document.pointerLockElement!==renderer.domElement&&!(e.buttons&2)))return;if(Math.abs(e.movementX)>Math.max(240,innerWidth*.46)||Math.abs(e.movementY)>Math.max(200,innerHeight*.46))return;let s=Number($('sens').value)*.00044;yaw-=e.movementX*s;pitch=clamp(pitch-e.movementY*s,-1.42,1.42)});renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(!document.pointerLockElement&&!isTouch)lock();if(e.button===0){mouse=true;shoot()}});addEventListener('mouseup',()=>mouse=false);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('wheel',e=>{if(state==='play')switchWeapon((weapon+(e.deltaY>0?1:types.length-1))%types.length)},{passive:true});
 let stick=$('stick'),stickId=null;function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),max=42;if(l>max){x*=max/l;y*=max/l}touchMove={x:x/max,y:y/max};$('knob').style.transform=`translate(${x}px,${y}px)`}stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)stickMove(e)};stick.onpointerup=stick.onpointercancel=e=>{stickId=null;touchMove={x:0,y:0};$('knob').style.transform=''};let look=$('lookZone'),lookId=null,lx=0,ly=0;look.onpointerdown=e=>{lookId=e.pointerId;lx=e.clientX;ly=e.clientY;look.setPointerCapture(e.pointerId)};look.onpointermove=e=>{if(e.pointerId!==lookId||state!=='play')return;yaw-=(e.clientX-lx)*.006;pitch=clamp(pitch-(e.clientY-ly)*.006,-1.42,1.42);lx=e.clientX;ly=e.clientY};look.onpointerup=look.onpointercancel=()=>lookId=null;$('fire').onpointerdown=e=>{e.preventDefault();$('fire').setPointerCapture(e.pointerId);mouse=true;shoot()};$('fire').onpointerup=$('fire').onpointercancel=()=>mouse=false;$('jump').onpointerdown=jump;$('dash').onpointerdown=dash;$('switch').onpointerdown=openArsenal;$('pauseTouch').onpointerdown=pause;
 addEventListener('resize',()=>{camera.aspect=handsCamera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();handsCamera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let arsenalReturn='menu',inspectIndex=0,previewRenderer=null,previewScene=null,previewCamera=null,previewTime=0,previewFailed=false;
@@ -2777,7 +2871,7 @@ function setOrder(n,initial=false){
   a.personalOrder=n;a.personalAnchor=n===1?match.anchor:null;breakPlan(a);a.scan=0;a.think=0;a.flankCD=0;a.coverCD=0;a.protect=null;
   if(n===1)a.protect=match.anchor
  }
- for(let b of document.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(+b.dataset.order===n));
+ syncOrders();
  if(!initial){notice(n===1?'DEFEND  /  '+$('sector').textContent.toUpperCase():n===2?'FLANK  /  SPLIT SIDES':'FOLLOW ME  /  REGROUP',1.2);sound('reload',.55)}
 }
 // Keep one navigation field per destination, shared by all pursuers of that
@@ -2884,7 +2978,7 @@ function teamHUD(){
  if(!$('roster').hidden)standings(true);
  $('blueKills').textContent=match.points[1];$('redKills').textContent=match.points[2];
  $('liveCrew').textContent=match.blue.filter(e=>!e.dead).length+' / '+match.friends+' UP';
- $('orderTitle').textContent='SQUAD · B MANAGE';
+
  if(player.dead)$('spawnClock').textContent=Math.max(.1,player.returnAt-clock).toFixed(1)+' s';
  for(let e of match.blue){
   const tag=e.tag;
@@ -2983,7 +3077,22 @@ function combatDisplay(){
 
 let teamOrigin='menu',teamArena=0,setup={};
 function kitSelect(value,change){const sel=document.createElement('select');sel.setAttribute('aria-label','Slipper loadout');for(let i=-1;i<types.length;i++){let o=document.createElement('option');o.value=i;o.textContent=i<0?'Adaptive arsenal':types[i].name;sel.append(o)}sel.value=String(value??-1);sel.onchange=()=>change(+sel.value);return sel}
-function drawCrewSetup(){let box=document.getElementById('crewSetup');if(!box){box=document.createElement('div');box.id='crewSetup';document.querySelector('.briefOrders').after(box)}box.replaceChildren();for(let i=0;i<setup.allyCount;i++){let row=document.createElement('div');row.className='crewRow';let label=document.createElement('strong');label.textContent=callSigns[i];row.append(label,kitSelect(setup.kits[i],v=>setup.kits[i]=v));box.append(row)}}
+function drawCrewSetup(){
+ const box=$('crewSetup');
+ box.replaceChildren();$('kitOptions').hidden=!setup.allyCount;
+ function kitCount(){
+  const n=setup.kits.slice(0,setup.allyCount).filter(v=>v>=0&&v<types.length).length;
+  $('kitCount').textContent=n?n+' of '+setup.allyCount+' locked':'All adaptive'
+ }
+ kitCount();
+ for(let i=0;i<setup.allyCount;i++){
+  const row=document.createElement('label'),name=document.createElement('strong');
+  row.className='crewRow';name.textContent=callSigns[i];
+  const kit=kitSelect(setup.kits[i],v=>{setup.kits[i]=v;kitCount()});
+  kit.setAttribute('aria-label',callSigns[i]+' starting slipper');
+  row.append(name,kit);box.append(row)
+ }
+}
 function showTeamSetup(){
  if(software)return;
  teamOrigin=state;teamArena=state==='maps'?pendingMap:chosen;state='squadRoom';setScreen('squadRoom');
@@ -3054,12 +3163,65 @@ addEventListener('keyup',evt=>{if(evt.code==='Tab')standings(false)});
 $('teamScore').onpointerdown=evt=>{evt.preventDefault();standings($('roster').hidden)};
 $('roster').onpointerdown=()=>standings(false);
 
-const crewPanel=document.createElement('section');crewPanel.id='crewPanel';crewPanel.hidden=true;document.body.append(crewPanel);
-function closeCrew(){crewPanel.hidden=true;state='play';setScreen('none');lock()}
-function openCrew(){if(!match||state!=='play'||!match.blue.length||player.dead)return;state='crew';mouse=false;keys={};touchMove={x:0,y:0};unlock();setScreen('none');crewPanel.hidden=false;renderCrew()}
-function renderCrew(){crewPanel.replaceChildren();let title=document.createElement('h2');title.textContent='SQUAD COMMANDER';let help=document.createElement('p');help.textContent='Defend anchors at your current position. Orders and fixed loadouts survive respawns.';crewPanel.append(title,help);for(const e of match.blue){let row=document.createElement('div');row.className='crewRow';let label=document.createElement('strong');label.textContent=e.alias+' · '+(e.dead?'RESPAWNING':Math.ceil(e.hp)+' HP');row.append(label);let sel=document.createElement('select');sel.setAttribute('aria-label',e.alias+' order');['Follow','Defend here','Flank','Attack','Regroup'].forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.textContent=n;sel.append(o)});sel.value=String(e.personalOrder??match.command);sel.onchange=()=>{e.personalOrder=+sel.value===4?0:+sel.value;e.personalAnchor=e.personalOrder===1?{p:player.p.clone(),ground:true}:null;breakPlan(e);e.scan=0;e.think=0;e.flankCD=0;e.coverCD=0;renderCrew()};row.append(sel,kitSelect(e.fixedKit,v=>{e.charge=null;e.fixedKit=v<0?undefined:v;e.base=v<0?kitFor(e.seat,e.deaths+1,active):v;equipBot(e,e.base)}));crewPanel.append(row)}let close=document.createElement('button');close.textContent='RESUME MATCH';close.onclick=closeCrew;crewPanel.append(close)}
-$('crewCommand').onpointerdown=e=>{e.preventDefault();e.stopPropagation();openCrew()};$('crewCommand').onclick=()=>{if(state==='play')openCrew()};
-addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat){if(state==='crew')closeCrew();else openCrew()}});
+const crewPanel=document.createElement('section');
+crewPanel.id='crewPanel';crewPanel.hidden=true;
+crewPanel.setAttribute('role','dialog');crewPanel.setAttribute('aria-modal','true');
+crewPanel.setAttribute('aria-labelledby','crewTitle');
+crewPanel.innerHTML=`
+ <header><small>BLUE TEAM &nbsp; / &nbsp; MATCH PAUSED</small><h2 id="crewTitle">SQUAD COMMANDER</h2>
+ <p>Defend here sets a guard point where you stand. Squad commands replace individual orders.</p></header>
+ <div class="crewHead"><span>Teammate</span><span>Order</span><span>Slipper</span></div>
+ <div id="crewList"></div>
+ <footer><span>Adaptive bots switch slippers during combat.</span><button type="button">RESUME MATCH</button></footer>`;
+document.body.append(crewPanel);
+function syncOrders(){
+ const first=match.blue[0]?.personalOrder;
+ const mixed=match.blue.some(bot=>bot.personalOrder!==first);
+ $('orderTitle').textContent=mixed?'MIXED ORDERS':first===3?'ATTACK':'SQUAD';
+ $('crewCommand').classList.toggle('custom',mixed||first===3);
+ for(const b of document.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(!mixed&&+b.dataset.order===first))
+}
+function closeCrew(){
+ if(state!=='crew')return;
+ syncOrders();crewPanel.hidden=true;keys={};state='play';setScreen('none');lock()
+}
+function openCrew(){
+ if(!match||state!=='play'||!match.blue.length||player.dead)return;
+ state='crew';mouse=false;keys={};touchMove={x:0,y:0};unlock();setScreen('none');
+ crewPanel.hidden=false;renderCrew();$('crewList').scrollTop=0;
+ crewPanel.querySelector('button').focus({preventScroll:true})
+}
+function renderCrew(){
+ const list=$('crewList');list.replaceChildren();
+ for(const e of match.blue){
+  const row=document.createElement('div'),label=document.createElement('strong'),status=document.createElement('small');
+  row.className='crewRow';label.textContent=e.alias;
+  status.textContent=e.dead?'Respawning':Math.ceil(e.hp)+' HP';label.append(status);
+  const sel=document.createElement('select');sel.setAttribute('aria-label',e.alias+' order');
+  ['Follow me','Defend here','Flank','Attack','Regroup'].forEach((n,i)=>sel.add(new Option(n,i)));
+  sel.value=String(e.personalOrder??match.command);
+  sel.onchange=()=>{
+   // Regroup cancels the previous plan and returns this bot to formation.
+   e.personalOrder=+sel.value===4?0:+sel.value;sel.value=String(e.personalOrder);
+   e.personalAnchor=e.personalOrder===1?{p:player.p.clone(),ground:true}:null;
+   e.protect=e.personalAnchor;breakPlan(e);e.scan=0;e.think=0;e.flankCD=0;e.coverCD=0
+  };
+  const kit=kitSelect(e.fixedKit,v=>{
+   e.charge=null;e.fixedKit=v<0?undefined:v;
+   e.base=v<0?kitFor(e.role==='Support'?4:e.seat,e.deaths+1,active):v;equipBot(e,e.base)
+  });
+  kit.setAttribute('aria-label',e.alias+' slipper');
+  row.append(label,sel,kit);list.append(row)
+ }
+}
+crewPanel.querySelector('button').onclick=closeCrew;
+$('crewCommand').onpointerdown=e=>{e.preventDefault();e.stopPropagation();openCrew()};
+$('crewCommand').onclick=()=>{if(state==='play')openCrew()};
+addEventListener('keydown',e=>{
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(state==='crew'&&(e.code==='Escape'||e.code==='KeyB')){e.preventDefault();closeCrew()}
+ else if(state==='play'&&e.code==='KeyB')openCrew()
+});
 choose(chosen,true);
 
 let last=performance.now(),acc=0,slow=0;renderer.autoClear=false;function frame(now){requestAnimationFrame(frame);let elapsed=now-last,dt=Math.min(.05,elapsed/1000);last=now;
